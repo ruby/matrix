@@ -2373,7 +2373,18 @@ class Vector
   #   Vector[5,8,2].r # => 9.643650761
   #
   def magnitude
-    Math.sqrt(@elements.inject(0) {|v, e| v + e.abs2})
+    sum = @elements.inject(0) {|v, e| v + e.abs2}
+    if sum.is_a?(Float) && (sum.infinite? || sum < Float::MIN)
+      # Squaring overflowed or underflowed: scale by a power of two so the
+      # scaling itself is exact.
+      max = @elements.map(&:abs).max
+      if max.is_a?(Float) && max.finite? && max > 0
+        exp = Math.frexp(max)[1]
+        scaled = @elements.inject(0) {|v, e| v + Math.ldexp(e.abs, -exp)**2}
+        return Math.ldexp(Math.sqrt(scaled), exp)
+      end
+    end
+    Math.sqrt(sum)
   end
   alias_method :r, :magnitude
   alias_method :norm, :magnitude
@@ -2409,9 +2420,17 @@ class Vector
   def angle_with(v)
     raise TypeError, "Expected a Vector, got a #{v.class}" unless v.is_a?(Vector)
     raise ErrDimensionMismatch if size != v.size
-    prod = magnitude * v.magnitude
-    raise ZeroVectorError, "Can't get angle of zero vector" if prod == 0
-    dot = inner_product(v)
+    m1 = magnitude
+    m2 = v.magnitude
+    raise ZeroVectorError, "Can't get angle of zero vector" if m1 == 0 || m2 == 0
+    prod = m1 * m2
+    if prod == 0 || prod.infinite?
+      # The product of the magnitudes under/overflowed: compare unit vectors.
+      dot = (self / m1).inner_product(v / m2)
+      prod = 1
+    else
+      dot = inner_product(v)
+    end
     if dot.abs >= prod
       dot.positive? ? 0 : Math::PI
     else
