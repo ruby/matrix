@@ -298,6 +298,18 @@ class TestVector < Test::Unit::TestCase
     assert_equal(1.0, v.norm, bug6966)
   end
 
+  def test_magnitude_overflow_and_underflow
+    assert_in_epsilon(Math.sqrt(2) * 1e200, Vector[1e200, 1e200].norm)
+    assert_in_epsilon(Math.sqrt(2) * 1e-200, Vector[1e-200, 1e-200].norm)
+    assert_in_epsilon(1.0, Vector[1e200, 1e200].normalize.norm)
+    assert_in_epsilon(1.0, Vector[1e-200, 1e-200].normalize.norm)
+    assert_in_epsilon(Math::PI/2, Vector[1e-200, 0].angle_with(Vector[0, 1e-200]))
+    assert_in_epsilon(Math::PI/2, Vector[1e200, 0].angle_with(Vector[0, 1e200]))
+    assert_in_epsilon(Math::PI/4, Vector[1e-200, 1e-200].angle_with(Vector[1e-200, 0]))
+    assert_equal(0.0, Vector[0.0, 0.0].norm)
+    assert_equal(Float::INFINITY, Vector[Float::INFINITY, 1.0].norm)
+  end
+
   def test_rational_magnitude
     v = Vector[Rational(1,2), 0]
     assert_equal(0.5, v.norm)
