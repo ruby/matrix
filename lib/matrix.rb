@@ -1366,23 +1366,33 @@ class Matrix
   # with smaller bignums (if any), while a matrix of Float will usually have
   # intermediate results with better precision.
   #
+  # Matrices with Float or Complex entries use partial pivoting, because an entry
+  # that should be zero can be a tiny rounding error instead, and using it as the
+  # pivot would amplify that error.
+  #
   private def determinant_bareiss
     size = row_count
     last = size - 1
     a = to_a
-    no_pivot = Proc.new{ return 0 }
     sign = +1
     pivot = 1
+    partial_pivoting = a.any? {|row| row.any?(Float) || row.any?(Complex) }
     size.times do |k|
       previous_pivot = pivot
-      if (pivot = a[k][k]) == 0
-        switch = (k+1 ... size).find(no_pivot) {|row|
-          a[row][k] != 0
-        }
+      switch = k
+      if partial_pivoting
+        (k+1).upto(last) do |row|
+          switch = row if a[row][k].abs > a[switch][k].abs
+        end
+      elsif a[k][k] == 0
+        switch = (k+1 .. last).find {|row| a[row][k] != 0 } || k
+      end
+      if switch != k
         a[switch], a[k] = a[k], a[switch]
-        pivot = a[k][k]
         sign = -sign
       end
+      pivot = a[k][k]
+      return 0 if pivot == 0
       (k+1).upto(last) do |i|
         ai = a[i]
         (k+1).upto(last) do |j|
