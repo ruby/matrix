@@ -188,6 +188,27 @@ class TestMatrix < Test::Unit::TestCase
     assert_equal(42, Matrix[[7,0,1,0,12],[8,1,1,9,1],[4,0,0,-7,17],[-1,0,0,-4,8],[10,1,1,8,6]].determinant)
   end
 
+  def test_determinant_float
+    tenths = Matrix[
+      [0.3, 0.9, 0.1, 0.0, 0.7],
+      [0.2, 0.6, 0.9, 0.7, 0.2],
+      [0.9, 0.2, 0.4, 0.5, 0.3],
+      [0.5, 0.4, 0.8, 0.0, 0.7],
+      [0.9, 0.7, 0.4, 0.0, 0.9]
+    ]
+    assert_in_delta(0.02376, tenths.determinant, 1e-12)
+    assert_in_delta(0.02376, tenths.map(&:to_c).determinant.real, 1e-12)
+
+    # The result is still exact when the entries are whole numbers
+    whole = Matrix[[7,0,1,0,12],[8,1,1,9,1],[4,0,0,-7,17],[-1,0,0,-4,8],[10,1,1,8,6]]
+    assert_equal(42.0, whole.map(&:to_f).determinant)
+
+    singular = Matrix[[7,0,1,0,12],[8,1,1,9,1],[4,0,0,-7,17],[-1,0,0,-4,8],[15,1,2,9,13]]
+    assert_equal(0, singular.determinant)
+    assert_equal(0, singular.map(&:to_f).determinant)
+    assert_equal(0, Matrix.zero(5).map(&:to_f).determinant)
+  end
+
   def test_new_matrix
     assert_raise(TypeError) { Matrix[Object.new] }
     o = Object.new
